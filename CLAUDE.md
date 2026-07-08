@@ -32,6 +32,9 @@ src/
   BridgesCulvertsFeatureService/    Feature, FeatureProperties, FeatureQuery
   CenterLinesCulvertsFeatureService.php  wrapper: Addresses/Garrett_Centerlines layer 1 + getAllRoadNames()
   CenterLinesFeatureService/        Feature, FeatureProperties, FeatureQuery  (note: no matching top-level class name — see Quirks)
+  DPUWaterSystemEditorFeatureService.php wrapper: Hosted/DPU_Water_System_Editor (21 layers + 5 tables); LAYER_*/TABLE_* id constants;
+                                    one typed getAll<Layer>Features() per sublayer/table, all delegating to a shared private paginator
+  DPUWaterSystemEditorFeatureService/    <LayerName>/{Feature, FeatureProperties, FeatureQuery} per sublayer and table (26 sub-namespaces)
   AddressLocator.php                wrapper: Addresses/Garrett_Address_Locator GeocodeServer
   sdk/
     Token.php                       POST {baseUrl}portal/sharing/rest/generateToken (client=referer, referer=https://apps.garrettcountymd.gov)
@@ -86,6 +89,8 @@ Each wrapper's `getAllFeatures()` recursively pages: query with `resultOffset`/`
 3. `src/<Name>FeatureService/Feature.php` — extends `sdk\Feature`; declare `public ?FeatureProperties $properties = null;` typed to YOUR properties class, instantiate it in `__construct()` (after `parent::__construct()`), implement `getProperties()`, `getObjectId()`, `getGlobalId()` against that layer's id field names.
 4. `src/<Name>FeatureService/FeatureQuery.php` — extends `sdk\FeatureQuery`; re-declare `$features` with `/** @var \gcgov\arcgis\<Name>FeatureService\Feature[] $features */` — this docblock drives hydration.
 5. `php -l` every new file.
+
+For a service with many sublayers/tables, follow `DPUWaterSystemEditorFeatureService` instead: one sub-namespace per sublayer (`<Name>FeatureService/<LayerName>/{Feature, FeatureProperties, FeatureQuery}`), a `LAYER_*`/`TABLE_*` id constant per sublayer, and one typed `getAll<Layer>Features()` per sublayer delegating to a single private `getAllLayerFeatures( $layerId, $featureQueryClassFqn )` that implements the pagination idiom. Table rows hydrate as Features with null geometry and post attribute-only edits.
 
 ## Code style (match exactly — this repo is consistent)
 

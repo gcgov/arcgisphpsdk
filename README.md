@@ -49,6 +49,7 @@ Prebuilt service wrappers:
 | `\gcgov\arcgis\MajorMinorFeatureService` | `Hosted/Major_and_Minor_Structures/FeatureServer` | 0 | The bridges application's system-of-record layer. When `config` has `development=true`, targets `Hosted/DEVELOPMENT_Major_and_Minor_Structures` instead. |
 | `\gcgov\arcgis\BridgesCulvertsFeatureService` | `Hosted/Bridges_and_Culverts/FeatureServer` | 0 | Legacy bridges/culverts inventory layer; used for one-time imports into the bridges application. |
 | `\gcgov\arcgis\CenterLinesCulvertsFeatureService` | `Addresses/Garrett_Centerlines/FeatureServer` | 1 | County road centerlines (Maryland SHA schema, uppercase field names). Includes `getAllRoadNames()`. |
+| `\gcgov\arcgis\DPUWaterSystemEditorFeatureService` | `Hosted/DPU_Water_System_Editor/FeatureServer` | 21 layers + 5 tables | Department of Public Utilities water system assets (hydrants, valves, meters, mains, boundaries, inspection tables). One typed `getAll…Features()` method and a `LAYER_*`/`TABLE_*` id constant per sublayer and table. |
 | `\gcgov\arcgis\AddressLocator` | `Addresses/Garrett_Address_Locator/GeocodeServer` | — | Address geocoding via `findAddressCandidates`. |
 
 Every model extends `andrewsauder\jsonDeserialize\jsonDeserialize`, which gives it:
@@ -120,7 +121,7 @@ $majorMinorFeatureService = new \gcgov\arcgis\MajorMinorFeatureService( $arcgisS
 
 ## Reading features
 
-Each service wrapper provides `getAllFeatures()`, which queries the layer with `f=geojson`, `where=1=1`, and `outFields=*`, requesting 1,000 records per call and recursing with `resultOffset` while the response reports `exceededTransferLimit`. The merged result is an array of typed `Feature` objects:
+Each service wrapper provides `getAllFeatures()` — or, for multi-layer services, one `getAll…Features()` method per sublayer — which queries the layer with `f=geojson`, `where=1=1`, and `outFields=*`, requesting 1,000 records per call and recursing with `resultOffset` while the response reports `exceededTransferLimit`. The merged result is an array of typed `Feature` objects:
 
 ```php
 $roadsService = new \gcgov\arcgis\CenterLinesCulvertsFeatureService( $config );
@@ -130,6 +131,22 @@ $roads = $roadsService->getAllFeatures();
 
 // convenience helper: distinct, sorted local road names
 $roadNames = $roadsService->getAllRoadNames();
+```
+
+Multi-layer services expose one typed method and one layer id constant per sublayer and table. The constants are also how you target a sublayer in edit and schema operations:
+
+```php
+use gcgov\arcgis\DPUWaterSystemEditorFeatureService;
+
+$waterSystemService = new DPUWaterSystemEditorFeatureService( $config );
+
+/** @var \gcgov\arcgis\DPUWaterSystemEditorFeatureService\FireHydrant\Feature[] $hydrants */
+$hydrants = $waterSystemService->getAllFireHydrantFeatures();
+
+$updateResponse = $waterSystemService->updateFeatures( $hydrants, DPUWaterSystemEditorFeatureService::LAYER_FIRE_HYDRANT );
+
+// tables hydrate the same way — rows are Features with null geometry, and edits post attribute-only payloads
+$inspections = $waterSystemService->getAllHydrantMaintenanceInspectionFeatures();
 ```
 
 A `Feature` follows the GeoJSON shape:
