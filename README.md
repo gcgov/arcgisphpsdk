@@ -223,6 +223,24 @@ $deleteResponse = $service->deleteFeatures( $featuresToDelete );
 
 Deletion is by object id — each passed feature must have its objectid populated (`getObjectId()`); features without one are skipped.
 
+### Attachments
+
+For layers published with `hasAttachments`, files can be attached to a feature by object id (POST `{layer}/{objectId}/addAttachment`) and listed back (GET `{layer}/{objectId}/attachments`):
+
+```php
+$attachmentInfos = $service->getAttachmentInfos( $objectId, $layerId );
+foreach( $attachmentInfos->attachmentInfos ?? [] as $attachmentInfo ) {
+	echo $attachmentInfo->id . ': ' . $attachmentInfo->name . ' (' . $attachmentInfo->contentType . ', ' . $attachmentInfo->size . ' bytes)' . PHP_EOL;
+}
+
+$addResponse = $service->addAttachment( $objectId, '/path/to/photo.jpg', 'photo.jpg', 'image/jpeg', $layerId );
+if( $addResponse->error!==null || !( $addResponse->addAttachmentResult?->success ?? false ) ) {
+	// handle failure: $addResponse->error?->message or $addResponse->addAttachmentResult?->error?->description
+}
+```
+
+`addAttachment()` streams the file as a multipart upload; the attachment name defaults to the file's base name and the mime type part is omitted when `$contentType` is null. ArcGIS does not deduplicate attachments — upload with deterministic names and check `getAttachmentInfos()` first when an operation may run more than once (see the utility-account-lookup-api meter replacement sync).
+
 ## Managing layer schema (fields and domains)
 
 The `FeatureService` base class can administer the layer definition through the ArcGIS admin REST endpoint. `bridge-api` uses this to project its application model onto the GIS layer: it reflects over its own classes and creates/updates one ESRI field per property, including coded-value domains for dropdown-style fields.

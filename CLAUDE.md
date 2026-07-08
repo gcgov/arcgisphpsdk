@@ -41,7 +41,10 @@ src/
   sdk/
     Token.php                       POST {baseUrl}portal/sharing/rest/generateToken (client=referer, referer=https://apps.garrettcountymd.gov)
     FeatureService.php              base class: getFeatureServer, getFeatureServerLayer, add/update/deleteFeatures,
-                                    addFeatureLayerFields, updateFeatureLayerFields; caches server+layer metadata per instance
+                                    addFeatureLayerFields, updateFeatureLayerFields; caches server+layer metadata per instance;
+                                    getAttachmentInfos/addAttachment manage per-feature file attachments (addAttachment POSTs
+                                    multipart, names are NOT deduplicated by ArcGIS - callers wanting idempotency check
+                                    getAttachmentInfos for a deterministic name first)
     FeatureServer.php + FeatureServer/       typed service-level metadata (layers, extents, capabilities, …)
     FeatureServerLayer.php + FeatureServerLayer/  typed layer-level metadata; Field/Domain/CodedValue used for schema admin;
                                     getField()/getFieldCodedValueDomain() + Domain::getCodedValueByName()/getCodedValueNames()
@@ -57,6 +60,7 @@ src/
     Interfaces/IFeature.php         getGeometry/getProperties/getObjectId/getGlobalId
     Response/                       typed responses: AddFeature (addResults[], domain-mapped errors), UpdateFeature,
                                     DeleteFeature, AddDefinition (success/error/domainMap[]), UpdateDefinition,
+                                    AddAttachment (addAttachmentResult), AttachmentInfos (attachmentInfos[]),
                                     ResponseError, Locator/FindAddressCandidates/*
 ```
 

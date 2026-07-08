@@ -204,6 +204,74 @@ class FeatureService {
 	}
 
 
+	/**
+	 * @param int        $objectId
+	 * @param int|string $layerId
+	 *
+	 * @return \gcgov\arcgis\sdk\Response\AttachmentInfos
+	 * @throws \GuzzleHttp\Exception\GuzzleException
+	 * @throws \andrewsauder\jsonDeserialize\exceptions\jsonDeserializeException
+	 */
+	public function getAttachmentInfos( int $objectId, int|string $layerId = 0 ): Response\AttachmentInfos {
+
+		$token  = $this->config->getToken();
+		$url    = $this->getServiceUrl( $layerId . '/' . $objectId . '/attachments?f=json&token=' . $token );
+		$client = new \GuzzleHttp\Client();
+		$res    = $client->request( 'GET', $url );
+
+		return Response\AttachmentInfos::jsonDeserialize( $res->getBody() );
+	}
+
+
+	/**
+	 * @param int         $objectId
+	 * @param string      $filePath    path of the file to attach
+	 * @param string|null $fileName    attachment name stored in ArcGIS; defaults to the file's base name
+	 * @param string|null $contentType mime type of the file; omitted from the upload when null
+	 * @param int|string  $layerId
+	 *
+	 * @return \gcgov\arcgis\sdk\Response\AddAttachment
+	 * @throws \InvalidArgumentException when $filePath is not a readable file
+	 * @throws \GuzzleHttp\Exception\GuzzleException
+	 * @throws \andrewsauder\jsonDeserialize\exceptions\jsonDeserializeException
+	 */
+	public function addAttachment( int $objectId, string $filePath, ?string $fileName = null, ?string $contentType = null, int|string $layerId = 0 ): Response\AddAttachment {
+
+		if( !is_file( $filePath ) || !is_readable( $filePath ) ) {
+			throw new \InvalidArgumentException( 'Attachment file is not readable: ' . $filePath );
+		}
+
+		$attachmentPart = [
+			'name'     => 'attachment',
+			'contents' => fopen( $filePath, 'rb' ),
+			'filename' => $fileName ?? basename( $filePath )
+		];
+		if( $contentType!==null && $contentType!=='' ) {
+			$attachmentPart[ 'headers' ] = [ 'Content-Type' => $contentType ];
+		}
+
+		$token       = $this->config->getToken();
+		$url         = $this->getServiceUrl( $layerId . '/' . $objectId . '/addAttachment' );
+		$client      = new \GuzzleHttp\Client();
+		$postOptions = [
+			'multipart' => [
+				$attachmentPart,
+				[
+					'name'     => 'f',
+					'contents' => 'json'
+				],
+				[
+					'name'     => 'token',
+					'contents' => $token
+				]
+			]
+		];
+		$res         = $client->request( 'POST', $url, $postOptions );
+
+		return Response\AddAttachment::jsonDeserialize( $res->getBody() );
+	}
+
+
 	public function getServiceUrl( string $append = '' ): string {
 		return rtrim( $this->serviceUrl, '/' ) . '/' . ltrim( $append, '/' );
 	}
