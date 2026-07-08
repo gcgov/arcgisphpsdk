@@ -149,6 +149,13 @@ $updateResponse = $waterSystemService->updateFeatures( $hydrants, DPUWaterSystem
 $inspections = $waterSystemService->getAllHydrantMaintenanceInspectionFeatures();
 ```
 
+Layers that are searched by attribute also expose a where-filtered variant that pages exactly like `getAll…Features()` but sends your ArcGIS SQL where clause instead of `1=1` (escape embedded single quotes by doubling them):
+
+```php
+/** @var \gcgov\arcgis\DPUWaterSystemEditorFeatureService\ServiceMeter\Feature[] $meters */
+$meters = $waterSystemService->getServiceMeterFeaturesWhere( "meterid='81234567'" );
+```
+
 A `Feature` follows the GeoJSON shape:
 
 - `$feature->properties` — a `FeatureProperties` subclass with one typed public property per layer field. Property names match the layer's field names exactly (lowercase snake_case on the county's hosted layers, e.g. `county_number`; uppercase on the SHA centerlines schema, e.g. `RDNAMELOCAL`). Date fields arrive as epoch milliseconds.
@@ -281,6 +288,16 @@ $layer = $service->getFeatureServerLayer( 0 );        // layer-level metadata: f
 ```
 
 Both calls cache their result on the service instance; pass `forceFetch: true` to re-request (for example after changing the schema — `updateFeatureLayerFields()` does this automatically).
+
+`FeatureServerLayer` also provides lookup helpers for translating human readable values into stored codes (all name matching is case-insensitive):
+
+```php
+$field  = $layer->getField( 'lifecyclestatus' );                   // ?Field — includes type, length, alias, domain
+$domain = $layer->getFieldCodedValueDomain( 'lifecyclestatus' );   // ?Domain — field-level domain, or the subtype domain when the field defines none
+
+$code = $domain?->getCodedValueByName( 'In Service' )?->code;      // '8' — cast to int for integer fields
+$validNames = $domain?->getCodedValueNames();                      // [ 'Unknown', 'Proposed', 'In Service', ... ]
+```
 
 ## Geocoding
 

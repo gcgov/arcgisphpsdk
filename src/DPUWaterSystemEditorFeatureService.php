@@ -60,6 +60,18 @@ class DPUWaterSystemEditorFeatureService extends FeatureService {
 
 
 	/**
+	 * @param string $where ArcGIS SQL where clause, e.g. "meterid='123456'"
+	 *
+	 * @return \gcgov\arcgis\DPUWaterSystemEditorFeatureService\ServiceMeter\Feature[]
+	 * @throws \GuzzleHttp\Exception\GuzzleException
+	 * @throws \andrewsauder\jsonDeserialize\exceptions\jsonDeserializeException
+	 */
+	public function getServiceMeterFeaturesWhere( string $where ): array {
+		return $this->getAllLayerFeatures( self::LAYER_SERVICE_METER, \gcgov\arcgis\DPUWaterSystemEditorFeatureService\ServiceMeter\FeatureQuery::class, $where );
+	}
+
+
+	/**
 	 * @return \gcgov\arcgis\DPUWaterSystemEditorFeatureService\SystemMeter\Feature[]
 	 * @throws \GuzzleHttp\Exception\GuzzleException
 	 * @throws \andrewsauder\jsonDeserialize\exceptions\jsonDeserializeException
@@ -302,6 +314,7 @@ class DPUWaterSystemEditorFeatureService extends FeatureService {
 	/**
 	 * @param int|string                       $layerId
 	 * @param string                           $featureQueryClassFqn
+	 * @param string                           $where
 	 * @param int                              $offset
 	 * @param int                              $featuresPerCall
 	 * @param \gcgov\arcgis\sdk\FeatureQuery[] $featureCollections
@@ -310,9 +323,9 @@ class DPUWaterSystemEditorFeatureService extends FeatureService {
 	 * @throws \GuzzleHttp\Exception\GuzzleException
 	 * @throws \andrewsauder\jsonDeserialize\exceptions\jsonDeserializeException
 	 */
-	private function getAllLayerFeatures( int|string $layerId, string $featureQueryClassFqn, int $offset = 0, int $featuresPerCall = 1000, array $featureCollections = [] ): array {
+	private function getAllLayerFeatures( int|string $layerId, string $featureQueryClassFqn, string $where = '1=1', int $offset = 0, int $featuresPerCall = 1000, array $featureCollections = [] ): array {
 		$token             = $this->getConfig()->getToken();
-		$url               = $this->getServiceUrl( $layerId . '/query?f=geojson&where=1%3D1&outFields=*&resultOffset=' . $offset . '&resultRecordCount=' . $featuresPerCall . '&token=' . $token );
+		$url               = $this->getServiceUrl( $layerId . '/query?f=geojson&where=' . urlencode( $where ) . '&outFields=*&resultOffset=' . $offset . '&resultRecordCount=' . $featuresPerCall . '&token=' . $token );
 		$client            = new \GuzzleHttp\Client();
 		$res               = $client->request( 'GET', $url );
 		$featureCollection = $featureQueryClassFqn::jsonDeserialize( $res->getBody() );
@@ -320,7 +333,7 @@ class DPUWaterSystemEditorFeatureService extends FeatureService {
 		$featureCollections[] = $featureCollection;
 
 		if( $featureCollection->exceededTransferLimit ) {
-			return $this->getAllLayerFeatures( $layerId, $featureQueryClassFqn, $offset + $featuresPerCall, $featuresPerCall, $featureCollections );
+			return $this->getAllLayerFeatures( $layerId, $featureQueryClassFqn, $where, $offset + $featuresPerCall, $featuresPerCall, $featureCollections );
 		}
 
 		$features = [];

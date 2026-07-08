@@ -115,4 +115,34 @@ class FeatureServerLayer extends jsonDeserialize {
 	public function __construct() {
 	}
 
+
+	public function getField( string $fieldName ): ?FeatureServerLayer\Field {
+		foreach( $this->fields ?? [] as $field ) {
+			if( $field->name!==null && strcasecmp( $field->name, $fieldName )===0 ) {
+				return $field;
+			}
+		}
+		return null;
+	}
+
+
+	/**
+	 * Coded value domain for a field: the field level domain when it defines coded values, otherwise the
+	 * first subtype domain published for the field (subtype domains with type 'inherited' defer to the field level)
+	 */
+	public function getFieldCodedValueDomain( string $fieldName ): ?FeatureServerLayer\Domain {
+		$field = $this->getField( $fieldName );
+		if( $field?->domain?->codedValues!==null && count( $field->domain->codedValues )>0 ) {
+			return $field->domain;
+		}
+		foreach( $this->types ?? [] as $type ) {
+			foreach( $type->domains ?? [] as $domainFieldName => $domain ) {
+				if( strcasecmp( (string)$domainFieldName, $fieldName )===0 && $domain?->codedValues!==null && count( $domain->codedValues )>0 ) {
+					return $domain;
+				}
+			}
+		}
+		return null;
+	}
+
 }

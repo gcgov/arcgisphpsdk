@@ -34,6 +34,8 @@ src/
   CenterLinesFeatureService/        Feature, FeatureProperties, FeatureQuery  (note: no matching top-level class name — see Quirks)
   DPUWaterSystemEditorFeatureService.php wrapper: Hosted/DPU_Water_System_Editor (21 layers + 5 tables); LAYER_*/TABLE_* id constants;
                                     one typed getAll<Layer>Features() per sublayer/table, all delegating to a shared private paginator
+                                    (accepts an ArcGIS SQL where clause, default 1=1); getServiceMeterFeaturesWhere() exposes
+                                    where-filtered reads of the service meter layer (utility-account-lookup-api meter replacement sync)
   DPUWaterSystemEditorFeatureService/    <LayerName>/{Feature, FeatureProperties, FeatureQuery} per sublayer and table (26 sub-namespaces)
   AddressLocator.php                wrapper: Addresses/Garrett_Address_Locator GeocodeServer
   sdk/
@@ -41,7 +43,9 @@ src/
     FeatureService.php              base class: getFeatureServer, getFeatureServerLayer, add/update/deleteFeatures,
                                     addFeatureLayerFields, updateFeatureLayerFields; caches server+layer metadata per instance
     FeatureServer.php + FeatureServer/       typed service-level metadata (layers, extents, capabilities, …)
-    FeatureServerLayer.php + FeatureServerLayer/  typed layer-level metadata; Field/Domain/CodedValue used for schema admin
+    FeatureServerLayer.php + FeatureServerLayer/  typed layer-level metadata; Field/Domain/CodedValue used for schema admin;
+                                    getField()/getFieldCodedValueDomain() + Domain::getCodedValueByName()/getCodedValueNames()
+                                    translate human readable domain names to stored codes (case-insensitive)
     Feature.php                     abstract GeoJSON feature (type/id/geometry); implements Interfaces\IFeature
     Feature/Geometry.php            GeoJSON geometry: type + coordinates[]
     FeatureProperties.php           empty base for per-layer property classes
@@ -90,7 +94,7 @@ Each wrapper's `getAllFeatures()` recursively pages: query with `resultOffset`/`
 4. `src/<Name>FeatureService/FeatureQuery.php` — extends `sdk\FeatureQuery`; re-declare `$features` with `/** @var \gcgov\arcgis\<Name>FeatureService\Feature[] $features */` — this docblock drives hydration.
 5. `php -l` every new file.
 
-For a service with many sublayers/tables, follow `DPUWaterSystemEditorFeatureService` instead: one sub-namespace per sublayer (`<Name>FeatureService/<LayerName>/{Feature, FeatureProperties, FeatureQuery}`), a `LAYER_*`/`TABLE_*` id constant per sublayer, and one typed `getAll<Layer>Features()` per sublayer delegating to a single private `getAllLayerFeatures( $layerId, $featureQueryClassFqn )` that implements the pagination idiom. Table rows hydrate as Features with null geometry and post attribute-only edits.
+For a service with many sublayers/tables, follow `DPUWaterSystemEditorFeatureService` instead: one sub-namespace per sublayer (`<Name>FeatureService/<LayerName>/{Feature, FeatureProperties, FeatureQuery}`), a `LAYER_*`/`TABLE_*` id constant per sublayer, and one typed `getAll<Layer>Features()` per sublayer delegating to a single private `getAllLayerFeatures( $layerId, $featureQueryClassFqn, $where = '1=1' )` that implements the pagination idiom. Table rows hydrate as Features with null geometry and post attribute-only edits. When a consumer needs to look features up by attribute, add a typed `get<Layer>FeaturesWhere( string $where )` that passes the caller's where clause through (see `getServiceMeterFeaturesWhere()`).
 
 ## Code style (match exactly — this repo is consistent)
 

@@ -19,4 +19,28 @@ class Domain extends jsonDeserialize {
 	public function __construct() {
 	}
 
+
+	public function getCodedValueByName( string $name ): ?CodedValue {
+		foreach( $this->codedValues ?? [] as $codedValue ) {
+			if( $codedValue->name!==null && strcasecmp( trim( $codedValue->name ), trim( $name ) )===0 ) {
+				return $codedValue;
+			}
+		}
+		return null;
+	}
+
+
+	/**
+	 * @return string[]
+	 */
+	public function getCodedValueNames(): array {
+		$names = [];
+		foreach( $this->codedValues ?? [] as $codedValue ) {
+			if( $codedValue->name!==null ) {
+				$names[] = $codedValue->name;
+			}
+		}
+		return $names;
+	}
+
 }
