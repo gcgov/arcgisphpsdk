@@ -32,7 +32,10 @@ src/
   BridgesCulvertsFeatureService/    Feature, FeatureProperties, FeatureQuery
   CenterLinesCulvertsFeatureService.php  wrapper: Addresses/Garrett_Centerlines layer 1 + getAllRoadNames()
   CenterLinesFeatureService/        Feature, FeatureProperties, FeatureQuery  (note: no matching top-level class name — see Quirks)
-  DPUWaterSystemEditorFeatureService.php wrapper: Hosted/DPU_Water_System_Editor (21 layers + 5 tables); LAYER_*/TABLE_* id constants;
+  DPUWaterSystemEditorFeatureService.php wrapper: Hosted/DPU_Water_System_Editor (21 layers + 5 tables; DEVELOPMENT_ variant when
+                                    development=true); LAYER_*/TABLE_* id constants hold the PRODUCTION layer ids — the DEVELOPMENT_
+                                    copy re-sequenced them to 0-25, so the wrapper overrides resolveLayerId() with a private
+                                    DEVELOPMENT_LAYER_IDS map and every request translates automatically in development mode;
                                     one typed getAll<Layer>Features() per sublayer/table, all delegating to a shared private paginator
                                     (accepts an ArcGIS SQL where clause, default 1=1); getServiceMeterFeaturesWhere() exposes
                                     where-filtered reads of the service meter layer (utility-account-lookup-api meter replacement sync)
@@ -42,6 +45,8 @@ src/
     Token.php                       POST {baseUrl}portal/sharing/rest/generateToken (client=referer, referer=https://apps.garrettcountymd.gov)
     FeatureService.php              base class: getFeatureServer, getFeatureServerLayer, add/update/deleteFeatures,
                                     addFeatureLayerFields, updateFeatureLayerFields; caches server+layer metadata per instance;
+                                    every method that takes a layer id routes it through protected resolveLayerId() (identity by
+                                    default) so wrappers can remap ids per environment;
                                     getAttachmentInfos/addAttachment manage per-feature file attachments (addAttachment POSTs
                                     multipart, names are NOT deduplicated by ArcGIS - callers wanting idempotency check
                                     getAttachmentInfos for a deterministic name first)
@@ -98,7 +103,7 @@ Each wrapper's `getAllFeatures()` recursively pages: query with `resultOffset`/`
 4. `src/<Name>FeatureService/FeatureQuery.php` — extends `sdk\FeatureQuery`; re-declare `$features` with `/** @var \gcgov\arcgis\<Name>FeatureService\Feature[] $features */` — this docblock drives hydration.
 5. `php -l` every new file.
 
-For a service with many sublayers/tables, follow `DPUWaterSystemEditorFeatureService` instead: one sub-namespace per sublayer (`<Name>FeatureService/<LayerName>/{Feature, FeatureProperties, FeatureQuery}`), a `LAYER_*`/`TABLE_*` id constant per sublayer, and one typed `getAll<Layer>Features()` per sublayer delegating to a single private `getAllLayerFeatures( $layerId, $featureQueryClassFqn, $where = '1=1' )` that implements the pagination idiom. Table rows hydrate as Features with null geometry and post attribute-only edits. When a consumer needs to look features up by attribute, add a typed `get<Layer>FeaturesWhere( string $where )` that passes the caller's where clause through (see `getServiceMeterFeaturesWhere()`).
+For a service with many sublayers/tables, follow `DPUWaterSystemEditorFeatureService` instead: one sub-namespace per sublayer (`<Name>FeatureService/<LayerName>/{Feature, FeatureProperties, FeatureQuery}`), a `LAYER_*`/`TABLE_*` id constant per sublayer, and one typed `getAll<Layer>Features()` per sublayer delegating to a single private `getAllLayerFeatures( $layerId, $featureQueryClassFqn, $where = '1=1' )` that implements the pagination idiom. Table rows hydrate as Features with null geometry and post attribute-only edits. When a consumer needs to look features up by attribute, add a typed `get<Layer>FeaturesWhere( string $where )` that passes the caller's where clause through (see `getServiceMeterFeaturesWhere()`). If the DEVELOPMENT_ copy of the service re-sequences layer ids, keep the `LAYER_*`/`TABLE_*` constants on the production ids and override `resolveLayerId()` with a production→development map (see `DPUWaterSystemEditorFeatureService::DEVELOPMENT_LAYER_IDS`) — never fork the constants themselves, consumers reference them statically.
 
 ## Code style (match exactly — this repo is consistent)
 

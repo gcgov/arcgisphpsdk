@@ -33,14 +33,56 @@ class DPUWaterSystemEditorFeatureService extends FeatureService {
 	public const TABLE_BACKFLOW_INSPECTION            = 5050030;
 	public const TABLE_HYDRANT_RELATE                 = 5010071;
 
+	/** DEVELOPMENT_DPU_Water_System_Editor publishes the same layers and tables with re-sequenced ids */
+	private const DEVELOPMENT_LAYER_IDS = [
+		self::LAYER_SERVICE_CONNECTION             => 20,
+		self::LAYER_SERVICE_METER                  => 19,
+		self::LAYER_SYSTEM_METER                   => 18,
+		self::LAYER_FIRE_HYDRANT                   => 17,
+		self::LAYER_SYSTEM_VALVE                   => 16,
+		self::LAYER_SERVICE_VALVE                  => 15,
+		self::LAYER_BACKFLOW                       => 14,
+		self::LAYER_FLOW_VALVE                     => 13,
+		self::LAYER_PRESSURE_VALVE                 => 12,
+		self::LAYER_PUMP                           => 11,
+		self::LAYER_STORAGE                        => 10,
+		self::LAYER_SUPPLY                         => 9,
+		self::LAYER_STATION                        => 8,
+		self::LAYER_FLUSHING_AND_BLOW_OFF          => 7,
+		self::LAYER_SERVICE                        => 6,
+		self::LAYER_WATER_MAIN                     => 5,
+		self::LAYER_PIPE_CASING                    => 4,
+		self::LAYER_WATER_PUMP_STATION_BOUNDARY    => 3,
+		self::LAYER_WATER_STORAGE_BOUNDARY         => 2,
+		self::LAYER_WATER_SUPPLY_BOUNDARY          => 1,
+		self::LAYER_SERVICE_TERRITORY              => 0,
+		self::TABLE_HYDRANT_MAINTENANCE_INSPECTION => 25,
+		self::TABLE_SYSTEM_VALVE_INSPECTION        => 24,
+		self::TABLE_METER_RELATE                   => 23,
+		self::TABLE_BACKFLOW_INSPECTION            => 22,
+		self::TABLE_HYDRANT_RELATE                 => 21
+	];
+
 
 	public function __construct( config $config ) {
-        if($config->isDevelopment()) {
-            parent::__construct( $config, $config->getBaseUrl( 'server/rest/services/Hosted/DEVELOPMENT_DPU_Water_System_Editor/FeatureServer/' ), $config->getBaseUrl( 'server/rest/admin/services/Hosted/DEVELOPMENT_DPU_Water_System_Editor/FeatureServer/' ) );
-        }
-        else {
-            parent::__construct( $config, $config->getBaseUrl( 'server/rest/services/Hosted/DEVELOPMENT_DPU_Water_System_Editor/FeatureServer/' ), $config->getBaseUrl( 'server/rest/admin/services/Hosted/DPU_Water_System_Editor/FeatureServer/' ) );
-        }
+		if( $config->isDevelopment() ) {
+			$serviceUrl = $config->getBaseUrl( 'server/rest/services/Hosted/DEVELOPMENT_DPU_Water_System_Editor/FeatureServer/' );
+			$adminUrl   = $config->getBaseUrl( 'server/rest/admin/services/Hosted/DEVELOPMENT_DPU_Water_System_Editor/FeatureServer/' );
+		}
+		else {
+			$serviceUrl = $config->getBaseUrl( 'server/rest/services/Hosted/DPU_Water_System_Editor/FeatureServer/' );
+			$adminUrl   = $config->getBaseUrl( 'server/rest/admin/services/Hosted/DPU_Water_System_Editor/FeatureServer/' );
+		}
+
+		parent::__construct( $config, $serviceUrl, $adminUrl );
+	}
+
+
+	protected function resolveLayerId( int|string $layerId ): int|string {
+		if( $this->getConfig()->isDevelopment() ) {
+			return self::DEVELOPMENT_LAYER_IDS[ $layerId ] ?? $layerId;
+		}
+		return $layerId;
 	}
 
 
@@ -329,6 +371,7 @@ class DPUWaterSystemEditorFeatureService extends FeatureService {
 	 * @throws \andrewsauder\jsonDeserialize\exceptions\jsonDeserializeException
 	 */
 	private function getAllLayerFeatures( int|string $layerId, string $featureQueryClassFqn, string $where = '1=1', int $offset = 0, int $featuresPerCall = 1000, array $featureCollections = [] ): array {
+		$layerId           = $this->resolveLayerId( $layerId );
 		$token             = $this->getConfig()->getToken();
 		$url               = $this->getServiceUrl( $layerId . '/query?f=geojson&where=' . urlencode( $where ) . '&outFields=*&resultOffset=' . $offset . '&resultRecordCount=' . $featuresPerCall . '&token=' . $token );
 		$client            = new \GuzzleHttp\Client();

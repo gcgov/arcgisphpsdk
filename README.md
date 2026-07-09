@@ -49,7 +49,7 @@ Prebuilt service wrappers:
 | `\gcgov\arcgis\MajorMinorFeatureService` | `Hosted/Major_and_Minor_Structures/FeatureServer` | 0 | The bridges application's system-of-record layer. When `config` has `development=true`, targets `Hosted/DEVELOPMENT_Major_and_Minor_Structures` instead. |
 | `\gcgov\arcgis\BridgesCulvertsFeatureService` | `Hosted/Bridges_and_Culverts/FeatureServer` | 0 | Legacy bridges/culverts inventory layer; used for one-time imports into the bridges application. |
 | `\gcgov\arcgis\CenterLinesCulvertsFeatureService` | `Addresses/Garrett_Centerlines/FeatureServer` | 1 | County road centerlines (Maryland SHA schema, uppercase field names). Includes `getAllRoadNames()`. |
-| `\gcgov\arcgis\DPUWaterSystemEditorFeatureService` | `Hosted/DPU_Water_System_Editor/FeatureServer` | 21 layers + 5 tables | Department of Public Utilities water system assets (hydrants, valves, meters, mains, boundaries, inspection tables). One typed `getAll…Features()` method and a `LAYER_*`/`TABLE_*` id constant per sublayer and table. |
+| `\gcgov\arcgis\DPUWaterSystemEditorFeatureService` | `Hosted/DPU_Water_System_Editor/FeatureServer` | 21 layers + 5 tables | Department of Public Utilities water system assets (hydrants, valves, meters, mains, boundaries, inspection tables). One typed `getAll…Features()` method and a `LAYER_*`/`TABLE_*` id constant per sublayer and table. When `config` has `development=true`, targets `Hosted/DEVELOPMENT_DPU_Water_System_Editor` instead and transparently translates the `LAYER_*`/`TABLE_*` constants to that service's re-sequenced layer ids (0–25). |
 | `\gcgov\arcgis\AddressLocator` | `Addresses/Garrett_Address_Locator/GeocodeServer` | — | Address geocoding via `findAddressCandidates`. |
 
 Every model extends `andrewsauder\jsonDeserialize\jsonDeserialize`, which gives it:
@@ -133,7 +133,7 @@ $roads = $roadsService->getAllFeatures();
 $roadNames = $roadsService->getAllRoadNames();
 ```
 
-Multi-layer services expose one typed method and one layer id constant per sublayer and table. The constants are also how you target a sublayer in edit and schema operations:
+Multi-layer services expose one typed method and one layer id constant per sublayer and table. The constants are also how you target a sublayer in edit and schema operations. The constants always hold the production layer ids — in development mode the service translates them to the development copy's ids on every request, so consuming code never branches on environment:
 
 ```php
 use gcgov\arcgis\DPUWaterSystemEditorFeatureService;

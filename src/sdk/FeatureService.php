@@ -43,6 +43,7 @@ class FeatureService {
 	 * @throws \andrewsauder\jsonDeserialize\exceptions\jsonDeserializeException
 	 */
 	public function getFeatureServerLayer( int|string $layerId = 0, bool $forceFetch = false ): FeatureServerLayer {
+		$layerId = $this->resolveLayerId( $layerId );
 		if( !isset( $this->featureServerLayers[ $layerId ] ) || $forceFetch ) {
 			$token                                 = $this->config->getToken();
 			$url                                   = $this->getServiceUrl( $layerId . '?f=json&token=' . $token );
@@ -64,6 +65,7 @@ class FeatureService {
 	 */
 	public function updateFeatureLayerFields( array $featureServerLayerFieldDefinitions, int|string $layerId = 0 ): Response\UpdateDefinition {
 
+		$layerId     = $this->resolveLayerId( $layerId );
 		$token       = $this->config->getToken();
 		$url         = $this->getAdminServiceUrl( $layerId . '/updateDefinition' );
 		$client      = new \GuzzleHttp\Client();
@@ -92,6 +94,7 @@ class FeatureService {
 	 */
 	public function addFeatureLayerFields( array $featureLayerFieldDefinitions, int|string $layerId = 0 ): Response\AddDefinition {
 
+		$layerId     = $this->resolveLayerId( $layerId );
 		$token       = $this->config->getToken();
 		$url         = $this->getAdminServiceUrl( $layerId . '/addToDefinition' );
 		$client      = new \GuzzleHttp\Client();
@@ -123,6 +126,7 @@ class FeatureService {
 			$updateFeatures[] = UpdateFeature::fromFeature( $feature );
 		}
 
+		$layerId     = $this->resolveLayerId( $layerId );
 		$token       = $this->config->getToken();
 		$url         = $this->getServiceUrl( $layerId . '/updateFeatures' );
 		$client      = new \GuzzleHttp\Client();
@@ -154,6 +158,7 @@ class FeatureService {
 			$addFeatures[] = AddFeature::fromFeature( $feature );
 		}
 
+		$layerId     = $this->resolveLayerId( $layerId );
 		$token       = $this->config->getToken();
 		$url         = $this->getServiceUrl( $layerId . '/addFeatures' );
 		$client      = new \GuzzleHttp\Client();
@@ -188,6 +193,7 @@ class FeatureService {
 			}
 		}
 
+		$layerId     = $this->resolveLayerId( $layerId );
 		$token       = $this->config->getToken();
 		$url         = $this->getServiceUrl( $layerId . '/deleteFeatures' );
 		$client      = new \GuzzleHttp\Client();
@@ -214,10 +220,11 @@ class FeatureService {
 	 */
 	public function getAttachmentInfos( int $objectId, int|string $layerId = 0 ): Response\AttachmentInfos {
 
-		$token  = $this->config->getToken();
-		$url    = $this->getServiceUrl( $layerId . '/' . $objectId . '/attachments?f=json&token=' . $token );
-		$client = new \GuzzleHttp\Client();
-		$res    = $client->request( 'GET', $url );
+		$layerId = $this->resolveLayerId( $layerId );
+		$token   = $this->config->getToken();
+		$url     = $this->getServiceUrl( $layerId . '/' . $objectId . '/attachments?f=json&token=' . $token );
+		$client  = new \GuzzleHttp\Client();
+		$res     = $client->request( 'GET', $url );
 
 		return Response\AttachmentInfos::jsonDeserialize( $res->getBody() );
 	}
@@ -250,6 +257,7 @@ class FeatureService {
 			$attachmentPart[ 'headers' ] = [ 'Content-Type' => $contentType ];
 		}
 
+		$layerId     = $this->resolveLayerId( $layerId );
 		$token       = $this->config->getToken();
 		$url         = $this->getServiceUrl( $layerId . '/' . $objectId . '/addAttachment' );
 		$client      = new \GuzzleHttp\Client();
@@ -269,6 +277,12 @@ class FeatureService {
 		$res         = $client->request( 'POST', $url, $postOptions );
 
 		return Response\AddAttachment::jsonDeserialize( $res->getBody() );
+	}
+
+
+	/** Layer id pass-through hook — wrappers override this when an environment's copy of the service re-sequences layer ids */
+	protected function resolveLayerId( int|string $layerId ): int|string {
+		return $layerId;
 	}
 
 
