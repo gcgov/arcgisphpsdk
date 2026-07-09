@@ -35,7 +35,12 @@ class DPUWaterSystemEditorFeatureService extends FeatureService {
 
 
 	public function __construct( config $config ) {
-		parent::__construct( $config, $config->getBaseUrl( 'server/rest/services/Hosted/DPU_Water_System_Editor/FeatureServer/' ), $config->getBaseUrl( 'server/rest/admin/services/Hosted/DPU_Water_System_Editor/FeatureServer/' ) );
+        if($config->isDevelopment()) {
+            parent::__construct( $config, $config->getBaseUrl( 'server/rest/services/Hosted/DEVELOPMENT_DPU_Water_System_Editor/FeatureServer/' ), $config->getBaseUrl( 'server/rest/admin/services/Hosted/DEVELOPMENT_DPU_Water_System_Editor/FeatureServer/' ) );
+        }
+        else {
+            parent::__construct( $config, $config->getBaseUrl( 'server/rest/services/Hosted/DEVELOPMENT_DPU_Water_System_Editor/FeatureServer/' ), $config->getBaseUrl( 'server/rest/admin/services/Hosted/DPU_Water_System_Editor/FeatureServer/' ) );
+        }
 	}
 
 
