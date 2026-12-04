@@ -6,7 +6,7 @@ This file is the working specification for AI-assisted changes to this repositor
 
 `gcgov/arcgisphpsdk` (namespace `gcgov\arcgis`, PSR-4 from `src/`) is a typed PHP client for Garrett County, Maryland's ArcGIS Enterprise REST API at `https://gis.garrettcounty.org/`. It handles token auth, feature queries, feature edits (add/update/delete), layer schema administration (fields + coded-value domains), and geocoding.
 
-- PHP >= 8.1. Dependencies: `guzzlehttp/guzzle` ^7.8, `andrewsauder/json-deserialize` ^3.0.
+- PHP >= 8.1. Dependencies: `guzzlehttp/guzzle` ^7.8 || ^8.6, `andrewsauder/json-deserialize` ^3.0.
 - No test suite, no CI, no linter, no build step. The only automated check available is `php -l <file>` per file (and `composer validate` for composer.json). Syntax-check every PHP file you touch.
 - Consumed in production by `gcgov/bridge-api` (pinned `^2.0` from tagged releases) and consumed locally as a composer **path repository with symlink** (`dev-main`), meaning local edits here are live immediately in the consuming app. Breaking changes require a new major version tag.
 

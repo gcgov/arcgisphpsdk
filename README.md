@@ -7,7 +7,7 @@ The SDK is the server-side half of Garrett County's GIS integrations: PHP applic
 ## Requirements
 
 - PHP >= 8.1
-- [guzzlehttp/guzzle](https://github.com/guzzle/guzzle) ^7.8 (HTTP client)
+- [guzzlehttp/guzzle](https://github.com/guzzle/guzzle) ^7.8 or ^8.6 (HTTP client)
 - [andrewsauder/json-deserialize](https://github.com/andrewsauder/json-deserialize) ^3.0 (typed JSON hydration/serialization — every model in this SDK extends it)
 
 ## Installation
